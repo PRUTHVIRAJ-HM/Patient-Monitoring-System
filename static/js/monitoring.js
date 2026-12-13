@@ -35,6 +35,7 @@
   let countdownTimer = null;
   let completionInFlight = false;
   let sensorAudioAlerted = false;
+  let fingerAlertActive = false;
 
   const moveToStage = (stageId) => {
     const stageIndex = stageIds.indexOf(stageId);
@@ -74,16 +75,45 @@
     monitorSound.currentTime = 0;
   };
 
-  const updateSessionAudio = (sensorReady) => {
+  const stopErrorSound = () => {
+    if (!errorSound.paused) {
+      errorSound.pause();
+      errorSound.currentTime = 0;
+    }
+    errorSound.loop = false;
+  };
+
+  const updateSessionAudio = (sensorReady, fingerPresent = null) => {
     if (sessionPhase !== "recording") return;
+    if (fingerPresent === false) {
+      stopMonitorSound();
+      if (!fingerAlertActive) {
+        fingerAlertActive = true;
+        sensorAudioAlerted = true;
+        errorSound.pause();
+        errorSound.currentTime = 0;
+        errorSound.loop = true;
+        errorSound.play().catch((error) => console.error("Could not play monitoring audio:", error));
+      }
+      return;
+    }
+    if (fingerAlertActive) {
+      stopErrorSound();
+      fingerAlertActive = false;
+      sensorAudioAlerted = true;
+    }
     if (sensorReady) {
       sensorAudioAlerted = false;
+      stopErrorSound();
       startMonitorSound();
       return;
     }
     stopMonitorSound();
-    if (!sensorAudioAlerted) playSound(errorSound);
-    sensorAudioAlerted = true;
+    if (!sensorAudioAlerted) {
+      errorSound.loop = false;
+      playSound(errorSound);
+      sensorAudioAlerted = true;
+    }
   };
 
   const renderSensorChecks = (checks) => {
@@ -140,6 +170,8 @@
     sessionPhase = "completing";
     retrySaveButton.hidden = true;
     stopMonitorSound();
+    stopErrorSound();
+    fingerAlertActive = false;
     $("session-recording-message").textContent = "Session complete. Saving readings and preparing the report…";
     try {
       const response = await fetch(
@@ -412,6 +444,7 @@
         Number(latest.heart_rate) > 0 &&
         Number(latest.spo2) > 0 &&
         latest.temperature !== null,
+        latest.finger,
       );
       $("device-alert").hidden = latest.finger === true;
       if (latest.finger === true) {

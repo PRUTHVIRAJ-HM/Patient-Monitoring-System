@@ -18,6 +18,13 @@ class FakePatientCollection:
         patient = self.patients.get(query["patient_id"])
         return dict(patient) if patient else None
 
+    def find(self, query, projection=None):
+        return [
+            dict(patient)
+            for patient in self.patients.values()
+            if all(patient.get(key) == value for key, value in query.items())
+        ]
+
 
 class FakeSessionCollection:
     def __init__(self):
@@ -36,6 +43,13 @@ class FakeSessionCollection:
             field, direction = sort[0]
             matches.sort(key=lambda session: session[field], reverse=direction < 0)
         return dict(matches[0]) if matches else None
+
+    def find(self, query, projection=None):
+        return [
+            dict(session)
+            for session in self.sessions.values()
+            if all(session.get(key) == value for key, value in query.items())
+        ]
 
 
 class PatientMonitoringTests(unittest.TestCase):
@@ -126,6 +140,26 @@ class PatientMonitoringTests(unittest.TestCase):
         self.assertEqual(page.status_code, 404)
         self.assertIn(b"is not registered", page.data)
         self.assertIn(b"Search registered patients", page.data)
+
+    def test_patient_database_lists_patients_and_opens_their_record(self):
+        registered = self.register_patient()
+        patient_id = parse_qs(urlparse(registered.headers["Location"]).query)["patient_id"][0]
+
+        database = self.client.get("/patients")
+        self.assertEqual(database.status_code, 200)
+        self.assertIn(b"Patient database", database.data)
+        self.assertIn(b"ALEX MORGAN", database.data)
+        self.assertIn(f'href="/patients/{patient_id}"'.encode(), database.data)
+
+        detail = self.client.get(f"/patients/{patient_id.lower()}")
+        self.assertEqual(detail.status_code, 200)
+        self.assertIn(b"Patient details", detail.data)
+        self.assertIn(b"+1 555 010 2048", detail.data)
+        self.assertIn(b"No monitoring sessions yet", detail.data)
+
+        missing = self.client.get("/patients/PT-MISSING")
+        self.assertEqual(missing.status_code, 404)
+        self.assertIn(b"Patient record not found", missing.data)
 
     def test_registration_requires_age_blood_group_and_phone(self):
         for field in ("age", "blood_group", "phone"):
@@ -313,6 +347,13 @@ class PatientMonitoringTests(unittest.TestCase):
         self.assertEqual(report.status_code, 200)
         self.assertEqual(report.mimetype, "application/pdf")
         self.assertTrue(report.data.startswith(b"%PDF"))
+
+        patient_detail = self.client.get(f"/patients/{patient_id}")
+        self.assertEqual(patient_detail.status_code, 200)
+        self.assertIn(b"Monitoring sessions", patient_detail.data)
+        self.assertIn(b"Low 55", patient_detail.data)
+        self.assertIn(b"95", patient_detail.data)
+        self.assertIn(b"Download report", patient_detail.data)
 
 
 if __name__ == "__main__":

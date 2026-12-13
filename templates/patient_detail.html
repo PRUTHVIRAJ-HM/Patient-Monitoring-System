@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Patient record{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div class="breadcrumbs"><span>Workspace</span><b>/</b><a href="{{ url_for('patient_database') }}">Patient database</a><b>/</b><strong>Patient record</strong></div>
+  <div class="topbar-right"><a class="button button-secondary" href="{{ url_for('monitoring', patient_id=patient.patient_id) if patient else url_for('patient_database') }}">Live monitoring <span>→</span></a></div>
+</header>
+<section class="page-wrap database-page">
+  {% if error %}<div class="form-error database-error" role="alert">{{ error }}</div>{% endif %}
+  {% if not patient %}
+  <section class="patient-empty-state card">
+    <div class="empty-state-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></div>
+    <h2>{{ "Patient record unavailable" if error else "Patient record not found" }}</h2>
+    <p>{{ "Please try again when the database connection is available." if error else "This patient ID is not in the database." }}</p>
+    <a class="button button-secondary" href="{{ url_for('patient_database') }}">Back to patient database</a>
+  </section>
+  {% else %}
+  <a class="record-back-link" href="{{ url_for('patient_database') }}">← Patient database</a>
+  <div class="record-heading">
+    <span class="patient-avatar record-avatar">{{ patient.name[:1]|upper }}</span>
+    <div><div class="eyebrow"><span class="eyebrow-line"></span> PATIENT RECORD</div><h1>{{ patient.name }}</h1><p>{{ patient.patient_id }}{% if patient.unit %} · {{ patient.unit }}{% endif %}</p></div>
+  </div>
+
+  <section class="patient-profile-card card" aria-label="Patient details">
+    <div class="profile-card-heading"><h2>Patient details</h2><span>Registered {{ patient.created_at|replace("T", " ")|replace("+00:00", " UTC") }}</span></div>
+    <div class="patient-info-grid">
+      <div class="patient-info-item"><small>AGE</small><strong>{{ patient.age }} years</strong></div>
+      <div class="patient-info-item"><small>BLOOD GROUP</small><strong>{{ patient.blood_group }}</strong></div>
+      <div class="patient-info-item"><small>PHONE</small><strong>{{ patient.phone }}</strong></div>
+      <div class="patient-info-item"><small>EMAIL</small><strong>{{ patient.email or "Not provided" }}</strong></div>
+      <div class="patient-info-item"><small>CARE UNIT</small><strong>{{ patient.unit or "Not specified" }}</strong></div>
+    </div>
+  </section>
+
+  <section class="patient-history-section" aria-labelledby="patient-history-title">
+    <div class="history-heading"><div><h2 id="patient-history-title">Monitoring sessions</h2><p>Recorded session summaries and reports for this patient.</p></div><span class="database-count">{{ sessions|length }} session{{ "" if sessions|length == 1 else "s" }}</span></div>
+    {% if error %}
+    <div class="patient-history-empty card"><strong>Session history unavailable</strong><span>Try again when the database connection is available.</span></div>
+    {% elif sessions %}
+    <div class="patient-session-list">
+      {% for session in sessions %}
+      <article class="patient-session card">
+        <div class="patient-session-heading">
+          <div><span class="session-status {{ session.status }}">{{ session.status|replace("_", " ")|title }}</span><strong>{{ session.started_at|replace("T", " ")|replace("+00:00", " UTC") }}</strong></div>
+          {% if session.status == "completed" %}<a class="button button-secondary session-report-link" href="{{ url_for('download_session_report', session_id=session.session_id) }}">Download report <span>↓</span></a>{% endif %}
+        </div>
+        {% if session.summary %}
+        {% set heart = session.summary.heart_rate %}
+        {% set oxygen = session.summary.spo2 %}
+        {% set temperature = session.summary.temperature %}
+        <div class="session-vitals-grid">
+          <div class="session-vital-summary"><strong>Heart rate</strong><span>Low {{ heart.minimum if heart.minimum is not none else "—" }} · High {{ heart.maximum if heart.maximum is not none else "—" }} · Avg {{ heart.average if heart.average is not none else "—" }} bpm</span><small>{{ heart.below_60_count }} samples &lt;60 · {{ heart.above_100_count }} samples &gt;100 · {{ heart.sample_count }} counted</small></div>
+          <div class="session-vital-summary"><strong>SpO₂</strong><span>Avg {{ oxygen.average if oxygen.average is not none else "—" }}%</span><small>{{ oxygen.below_95_count }} samples &lt;95% · {{ oxygen.above_100_count }} samples &gt;100% · {{ oxygen.sample_count }} counted</small></div>
+          <div class="session-vital-summary"><strong>Temperature</strong><span>Avg {{ temperature.average_celsius if temperature.average_celsius is not none else "—" }} °C / {{ temperature.average_fahrenheit if temperature.average_fahrenheit is not none else "—" }} °F</span><small>{{ temperature.below_97_f_count }} samples &lt;97 °F · {{ temperature.above_99_f_count }} samples &gt;99 °F · {{ temperature.sample_count }} counted</small></div>
+        </div>
+        <div class="session-sample-note">{{ session.summary.recorded_sample_count }} total samples · {{ session.summary.missing_finger_sample_count }} without finger detected</div>
+        {% else %}
+        <p class="session-in-progress-copy">This session is still recording. Its summary and report will appear when it is complete.</p>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="patient-history-empty card"><strong>No monitoring sessions yet</strong><span>Completed sessions for this patient will appear here.</span><a href="{{ url_for('monitoring', patient_id=patient.patient_id) }}">Open live monitoring →</a></div>
+    {% endif %}
+  </section>
+  {% endif %}
+  <footer class="page-footer"><span>Pulsepoint</span><span>Patient record</span></footer>
+</section>
+{% endblock %}

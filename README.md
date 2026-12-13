@@ -15,6 +15,8 @@ python app.py
 
 Open `http://127.0.0.1:5000`. The home page opens patient search; use **Add patient** to register someone who is not in the portal. Registration requires name, age, blood group, and phone number; email is optional. The app creates a unique patient ID and opens that patient's monitoring dashboard.
 
+Use **Patient database** in the sidebar to browse registered patients. Open a patient record to review their contact and registration details, completed monitoring summaries, and available PDF reports.
+
 The development server binds to all network interfaces so a NodeMCU on the same trusted LAN can connect. Set the sketch `SERVER_URL` to `http://<PC-LAN-IP>:5000/nodemcu`; `127.0.0.1` points back to the ESP8266 itself, not the PC. Allow port 5000 through the PC firewall. The development server and unauthenticated sensor endpoint are not suitable for public or production networks.
 
 Run the app checks with `python -m unittest discover -s tests`.
@@ -42,4 +44,4 @@ On a selected patient's dashboard, choose **Start monitoring**, then **Verify se
 
 Threshold totals count individual sensor samples, not separate episodes. Heart-rate and SpO₂ samples received with `finger=false` are excluded from their averages and threshold counts, though zeros remain visible on the live dashboard. Finger-present SpO₂ values over 100 are recorded as out-of-range samples (the NodeMCU endpoint accepts values up to 200); they are counted separately and excluded from the SpO₂ average. Temperature thresholds are evaluated at 97 °F and 99 °F; the report includes average temperature in both °C and °F.
 
-Use **Download report** after completion to get a PDF containing patient/session details and the recorded metrics. The PDF is a descriptive sensor summary, not a diagnosis or prescription. The existing `audio/beep-beep.mp3.mpeg`, `audio/error.mp3.mpeg`, and `audio/successful.mp3.mpeg` assets play during a session, on sensor-check/finger errors, and after successful completion, respectively. Browser audio playback may require the user to allow sound.
+Use **Download report** after completion to get a PDF containing patient/session details and the recorded metrics. The PDF is a descriptive sensor summary, not a diagnosis or prescription. The existing `audio/beep-beep.mp3.mpeg`, `audio/error.mp3.mpeg`, and `audio/successful.mp3.mpeg` assets play during a session, on sensor-check/finger errors, and after successful completion, respectively. During recording, the error sound loops while the finger is off the sensor and stops when the finger is detected again. Browser audio playback may require the user to allow sound.

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Patient database{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>Patient database</strong></div>
+  <div class="topbar-right"><a class="button button-primary" href="{{ url_for('onboarding') }}">Add patient <span>＋</span></a></div>
+</header>
+<section class="page-wrap database-page">
+  <div class="page-heading">
+    <div><div class="eyebrow"><span class="eyebrow-line"></span> PATIENT RECORDS</div><h1>Patient <span>database.</span></h1><p class="heading-copy">Browse registered patients and open a record to review their details and monitoring sessions.</p></div>
+    <span class="database-count">{% if error %}Unavailable{% else %}{{ patients|length }} patient{{ "" if patients|length == 1 else "s" }}{% endif %}</span>
+  </div>
+
+  {% if error %}
+  <div class="form-error database-error" role="alert">{{ error }}</div>
+  {% elif patients %}
+  <div class="patient-record-list" aria-label="Registered patients">
+    {% for patient in patients %}
+    <a class="patient-record card" href="{{ url_for('patient_database_detail', patient_id=patient.patient_id) }}">
+      <div class="patient-record-main">
+        <span class="patient-avatar">{{ patient.name[:1]|upper }}</span>
+        <span class="patient-record-name"><strong>{{ patient.name }}</strong><small>{{ patient.patient_id }}</small></span>
+      </div>
+      <div class="patient-record-fact"><small>AGE / BLOOD GROUP</small><span>{{ patient.age }} years · {{ patient.blood_group }}</span></div>
+      <div class="patient-record-fact"><small>PHONE</small><span>{{ patient.phone }}</span></div>
+      <div class="patient-record-fact"><small>CARE UNIT</small><span>{{ patient.unit or "Not specified" }}</span></div>
+      <span class="patient-record-open">View record <span aria-hidden="true">→</span></span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="patient-empty-state card">
+    <div class="empty-state-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></div>
+    <h2>No patients registered yet</h2>
+    <p>Register a patient to create a record in your database.</p>
+    <a class="button button-primary" href="{{ url_for('onboarding') }}">Register patient <span>→</span></a>
+  </section>
+  {% endif %}
+  <footer class="page-footer"><span>Pulsepoint</span><span>Patient database</span></footer>
+</section>
+{% endblock %}

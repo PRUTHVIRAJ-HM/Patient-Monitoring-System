@@ -350,6 +350,67 @@ def onboarding():
     return render_template("onboarding.html", error=None, patient={})
 
 
+@app.get("/patients")
+def patient_database():
+    try:
+        patients = list(get_patients_collection().find({}, {"_id": False}))
+    except (PyMongoError, RuntimeError) as error:
+        app.logger.error("Could not load patient database (%s).", type(error).__name__)
+        return render_template(
+            "patient_database.html",
+            patients=[],
+            error="Patient records are unavailable. Check the MongoDB connection and try again.",
+        ), 503
+
+    patients.sort(key=lambda patient: patient.get("name", "").casefold())
+    return render_template("patient_database.html", patients=patients, error=None)
+
+
+@app.get("/patients/<patient_id>")
+def patient_database_detail(patient_id: str):
+    normalized_id = patient_id.strip().upper()
+    patient = None
+    try:
+        patient = get_patients_collection().find_one(
+            {"patient_id": normalized_id},
+            {"_id": False},
+        )
+        if patient is None:
+            return render_template(
+                "patient_detail.html",
+                patient=None,
+                sessions=[],
+                error=None,
+            ), 404
+        sessions = list(
+            get_sessions_collection().find(
+                {"patient_id": normalized_id},
+                {"_id": False},
+            )
+        )
+    except (PyMongoError, RuntimeError) as error:
+        app.logger.error("Could not load patient record (%s).", type(error).__name__)
+        return render_template(
+            "patient_detail.html",
+            patient=patient,
+            sessions=[],
+            error="Patient history is unavailable. Check the MongoDB connection and try again.",
+        ), 503
+
+    sessions = [_public_session(session) for session in sessions]
+    sessions.sort(key=lambda session: session.get("started_at", ""), reverse=True)
+    with _sessions_lock:
+        active = _active_sessions.get(normalized_id)
+        if active:
+            sessions.insert(0, _public_session(active))
+    return render_template(
+        "patient_detail.html",
+        patient=patient,
+        sessions=sessions,
+        error=None,
+    )
+
+
 @app.get("/monitoring")
 def monitoring():
     patient_id = request.args.get("patient_id", "").strip().upper()
