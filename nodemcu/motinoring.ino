@@ -9,7 +9,7 @@
 // ================= CHANGE ONLY THESE =================
 const char* WIFI_SSID  = "realme P4 Pro 5G";
 const char* WIFI_PASS  = "#123456789";
-const char* SERVER_URL = "http://10.58.208.9:5000/nodemcu";  // PC Wi-Fi IPv4; update if it changes
+const char* SERVER_URL = "http://10.58.208.9:5000/nodemcu";
 // =====================================================
 
 #define ONE_WIRE_BUS D5

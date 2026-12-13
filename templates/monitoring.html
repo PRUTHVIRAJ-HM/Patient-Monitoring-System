@@ -4,7 +4,7 @@
 {% block content %}
 <header class="topbar">
   <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>Live monitoring</strong></div>
-  <div class="topbar-right"><span class="privacy-chip"><i></i> Secure workspace</span><button class="icon-button" type="button" aria-label="Notifications">♧<span class="notification-dot"></span></button><span class="topbar-avatar">CT</span></div>
+  <div class="topbar-right"><button class="icon-button" type="button" aria-label="Notifications">♧<span class="notification-dot"></span></button></div>
 </header>
 <section class="page-wrap monitoring-page{% if patient %} has-patient{% endif %}">
   <div class="monitor-heading">
@@ -34,34 +34,87 @@
     <div class="banner-time"><small>LOCAL TIME</small><strong id="live-clock">--:--:--</strong><span id="live-date">--</span></div>
   </section>
 
-  <div class="section-title"><div><h2>Vital signs</h2><span class="section-subtitle">Live readings from the monitoring device</span></div>
-    <div class="live-indicator" id="data-mode"><span></span> DEVICE NOT CONNECTED</div>
-  </div>
-  <div class="device-alert is-offline" id="device-alert" role="status">Monitoring device is not connected. Check its Wi-Fi and server connection.</div>
-  <section class="metric-grid" aria-label="Patient vital sign cards">
-    <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon heart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.4-8.8 10.2-8.8 10.2S3.2 4.1 3.2 8.7A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.2Z"/></svg></span><span class="metric-range">BPM</span></div><div class="metric-name">Heart rate</div><div class="metric-value"><strong id="heart-rate-value">--</strong><span>bpm</span></div><div class="metric-foot"><span class="status-text" id="heart-rate-status">No live reading</span><span class="metric-foot-label">From MAX30102</span></div></article>
-    <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon oxygen-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-4.6-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.4-8 11-8 11Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg></span><span class="metric-range">SPO₂</span></div><div class="metric-name">Blood oxygen</div><div class="metric-value"><strong id="spo2-value">--</strong><span>%</span></div><div class="metric-foot"><span class="status-text" id="spo2-status">No live reading</span><span class="metric-foot-label">From MAX30102</span></div></article>
-    <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon temp-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 12v6"/></svg></span><span class="metric-range">BODY TEMP</span></div><div class="metric-name">Temperature</div><div class="metric-value"><strong id="temperature-value">--</strong><span>°C</span></div><div class="metric-foot"><span class="status-text" id="temperature-status">No live reading</span><span class="metric-foot-label">Converted from °F</span></div></article>
+  <section class="session-flow" aria-label="Monitoring session steps">
+    <div class="session-carousel-viewport" id="session-carousel-viewport">
+      <div class="session-carousel-track" id="session-carousel-track">
+        <section class="session-slide card" id="session-stage-start" aria-labelledby="session-start-title">
+          <span class="flow-step-label">SESSION · STEP 01</span>
+          <div class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 3-8 2 2h3"/></svg></div>
+          <h2 id="session-start-title">Ready to begin?</h2>
+          <p>We’ll verify all three sensors before recording a one-minute session.</p>
+          <div class="flow-facts"><span>60 seconds</span><span>3 sensor checks</span></div>
+          <button class="button button-primary" id="session-start" type="button">Start monitoring <span>→</span></button>
+          <a class="flow-report-link" id="download-last-session" href="#" hidden>Download previous report</a>
+        </section>
+
+        <section class="session-slide card" id="session-stage-check" aria-labelledby="sensor-check-title" aria-hidden="true">
+          <span class="flow-step-label">SESSION · STEP 02</span>
+          <div class="flow-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h2 id="sensor-check-title">Verify sensors</h2>
+          <p>Confirm the device is sending fresh heart-rate, SpO₂, and temperature readings.</p>
+          <div class="session-checks" id="session-checks" aria-live="polite" hidden>
+            <div class="session-check" id="heart-rate-check"><span class="session-check-icon" id="heart-rate-check-icon">—</span><span>Heart rate</span><strong id="heart-rate-check-status">Waiting</strong></div>
+            <div class="session-check" id="spo2-check"><span class="session-check-icon" id="spo2-check-icon">—</span><span>SpO₂</span><strong id="spo2-check-status">Waiting</strong></div>
+            <div class="session-check" id="temperature-check"><span class="session-check-icon" id="temperature-check-icon">—</span><span>Temperature</span><strong id="temperature-check-status">Waiting</strong></div>
+          </div>
+          <p class="flow-message" id="verify-message" aria-live="polite">Place a finger on the sensor, then run the checks.</p>
+          <button class="button button-primary" id="verify-sensors-button" type="button">Verify sensors <span>→</span></button>
+        </section>
+
+        <section class="session-slide card" id="session-stage-ready" aria-labelledby="session-ready-title" aria-hidden="true">
+          <span class="flow-step-label">SESSION · STEP 03</span>
+          <div class="flow-success-icon" aria-hidden="true">✓</div>
+          <h2 id="session-ready-title">Sensors verified</h2>
+          <p>Heart rate, SpO₂, and temperature are ready. Start when you’re prepared.</p>
+          <div class="flow-facts"><span>60-second recording</span><span>Live readings only</span></div>
+          <button class="button button-primary" id="begin-session-button" type="button">Start 1-minute session <span>→</span></button>
+        </section>
+
+        <section class="session-slide card" id="session-stage-recording" aria-labelledby="session-recording-title" aria-hidden="true">
+          <span class="flow-step-label">SESSION · STEP 04</span>
+          <div class="flow-recording-copy">
+            <h2 id="session-recording-title">Monitoring in progress</h2>
+            <p id="session-recording-message" aria-live="polite">Recording live sensor samples.</p>
+          </div>
+          <strong class="session-countdown" id="session-countdown" aria-live="polite">01:00</strong>
+          <div class="session-progress" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0"><span id="session-progress-fill"></span></div>
+          <button class="button button-secondary retry-session-button" id="retry-session-save" type="button" hidden>Retry saving report</button>
+        </section>
+
+        <section class="session-slide card" id="session-stage-complete" aria-labelledby="session-complete-title" aria-hidden="true">
+          <span class="flow-step-label">SESSION · COMPLETE</span>
+          <div class="flow-success-icon" aria-hidden="true">✓</div>
+          <h2 id="session-complete-title">Session complete</h2>
+          <p id="session-complete-message">Your session data has been saved.</p>
+          <div class="session-summary" id="session-summary" aria-live="polite">
+            <div class="session-summary-group"><strong>Heart rate</strong><span id="session-heart-rate-summary">--</span><small id="session-heart-rate-thresholds">--</small></div>
+            <div class="session-summary-group"><strong>SpO₂</strong><span id="session-spo2-summary">--</span><small id="session-spo2-thresholds">--</small></div>
+            <div class="session-summary-group"><strong>Temperature</strong><span id="session-temperature-summary">--</span><small id="session-temperature-thresholds">--</small></div>
+          </div>
+          <div class="flow-actions">
+            <a class="button button-secondary" id="download-session" href="#">Download report</a>
+            <button class="button button-primary" id="session-new-button" type="button">Start another session</button>
+          </div>
+        </section>
+      </div>
+    </div>
   </section>
 
-  <section class="session-panel card" aria-labelledby="session-title">
-    <div class="session-panel-header">
-      <div><h2 id="session-title">One-minute monitoring session</h2><p id="session-message">Check the sensors before recording a session.</p></div>
-      <div class="session-panel-actions"><span id="session-countdown" aria-live="polite">READY</span><button class="button button-primary" id="session-action" type="button">Start monitoring</button><a class="button button-secondary" id="download-session" href="#" hidden>Download report</a></div>
+  <section class="dashboard-view" id="dashboard-view" aria-label="Live patient readings" hidden>
+    <div class="section-title"><div><h2>Live readings</h2><span class="section-subtitle">Current values from the monitoring device</span></div>
+      <div class="section-title-actions">
+        <button class="trend-toggle" id="trends-toggle" type="button" aria-controls="charts-grid" aria-expanded="false">View trends</button>
+        <div class="live-indicator" id="data-mode"><span></span> DEVICE NOT CONNECTED</div>
+      </div>
     </div>
-    <div class="session-checks" id="session-checks" aria-live="polite" hidden>
-      <div class="session-check" id="heart-rate-check"><span class="session-check-icon" id="heart-rate-check-icon">—</span><span>Heart rate</span><strong id="heart-rate-check-status">Pending</strong></div>
-      <div class="session-check" id="spo2-check"><span class="session-check-icon" id="spo2-check-icon">—</span><span>SpO₂</span><strong id="spo2-check-status">Pending</strong></div>
-      <div class="session-check" id="temperature-check"><span class="session-check-icon" id="temperature-check-icon">—</span><span>Temperature</span><strong id="temperature-check-status">Pending</strong></div>
-    </div>
-    <div class="session-summary" id="session-summary" aria-live="polite" hidden>
-      <div class="session-summary-group"><strong>Heart rate</strong><span id="session-heart-rate-summary">--</span><small id="session-heart-rate-thresholds">--</small></div>
-      <div class="session-summary-group"><strong>SpO₂</strong><span id="session-spo2-summary">--</span><small id="session-spo2-thresholds">--</small></div>
-      <div class="session-summary-group"><strong>Temperature</strong><span id="session-temperature-summary">--</span><small id="session-temperature-thresholds">--</small></div>
-    </div>
-  </section>
+    <div class="device-alert is-offline" id="device-alert" role="status">Monitoring device is not connected. Check its Wi-Fi and server connection.</div>
+    <section class="metric-grid" aria-label="Patient vital sign cards">
+      <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon heart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.4-8.8 10.2-8.8 10.2S3.2 4.1 3.2 8.7A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.2Z"/></svg></span><span class="metric-range">BPM</span></div><div class="metric-name">Heart rate</div><div class="metric-value"><strong id="heart-rate-value">--</strong><span>bpm</span></div><div class="metric-foot"><span class="status-text" id="heart-rate-status">No live reading</span><span class="metric-foot-label">From MAX30102</span></div></article>
+      <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon oxygen-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-4.6-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.4-8 11-8 11Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg></span><span class="metric-range">SPO₂</span></div><div class="metric-name">Blood oxygen</div><div class="metric-value"><strong id="spo2-value">--</strong><span>%</span></div><div class="metric-foot"><span class="status-text" id="spo2-status">No live reading</span><span class="metric-foot-label">From MAX30102</span></div></article>
+      <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon temp-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 12v6"/></svg></span><span class="metric-range">BODY TEMP</span></div><div class="metric-name">Temperature</div><div class="metric-value"><strong id="temperature-value">--</strong><span>°C</span></div><div class="metric-foot"><span class="status-text" id="temperature-status">No live reading</span><span class="metric-foot-label">Converted from °F</span></div></article>
+    </section>
 
-  <div class="charts-grid">
+    <div class="charts-grid" id="charts-grid">
     <section class="chart-card trend-card card"><div class="chart-header"><div><div class="chart-title-row"><span class="chart-pulse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 4 8-9"/><path d="M15 6h6v6"/></svg></span><h2>Heart rate trend</h2></div><p>Live readings from the device</p></div><span class="trend-period">LIVE</span></div>
       <div class="trend-chart-body"><div class="trend-y-axis"><span id="heart-rate-max">--</span><span id="heart-rate-min">--</span></div><div class="trend-chart-wrap"><svg viewBox="0 0 400 125" preserveAspectRatio="none" role="img" aria-label="Live heart rate trend"><path class="trend-path" id="heart-rate-path"></path><circle class="trend-point" id="heart-rate-point" r="3" visibility="hidden"/></svg></div></div>
       <div class="trend-axis"><span>Earlier</span><span>Recent</span><span>Now</span></div><div class="trend-footer"><span>Heart rate</span><span id="heart-rate-chart-status">Waiting for readings</span></div>
@@ -75,7 +128,8 @@
       <div class="trend-axis"><span>Earlier</span><span>Recent</span><span>Now</span></div><div class="trend-footer"><span>Temperature</span><span id="temperature-chart-status">Waiting for readings</span></div>
     </section>
   </div>
-  <div class="dashboard-disclaimer"><span>ⓘ</span> Readings are for monitoring display only. Always follow your care team's clinical guidance.</div>
+    <div class="dashboard-disclaimer"><span>ⓘ</span> Readings are for monitoring display only. Always follow your care team's clinical guidance.</div>
+  </section>
   {% elif not error %}
   <section class="patient-empty-state card">
     <div class="empty-state-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></div>

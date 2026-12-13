@@ -136,9 +136,8 @@ def _validate_patient_form(form: Any) -> tuple[dict[str, Any], str | None]:
         return {}, "Enter a valid email address, or leave it blank."
 
     unit = form.get("unit", "").strip()
-    device_id = form.get("device_id", "").strip()
-    if len(unit) > 100 or len(device_id) > 80:
-        return {}, "Ward or device ID is too long."
+    if len(unit) > 100:
+        return {}, "Ward or care unit is too long."
 
     return {
         "patient_id": f"PT-{secrets.token_hex(4).upper()}",
@@ -148,7 +147,6 @@ def _validate_patient_form(form: Any) -> tuple[dict[str, Any], str | None]:
         "phone": phone,
         "email": email,
         "unit": unit,
-        "device_id": device_id,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }, None
 

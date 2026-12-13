@@ -6,9 +6,21 @@
     { field: "spo2", path: "spo2-path", point: "spo2-point", min: "spo2-min", max: "spo2-max", status: "spo2-chart-status" },
     { field: "temperature", path: "temperature-path", point: "temperature-point", min: "temperature-min", max: "temperature-max", status: "temperature-chart-status" },
   ];
-  const sessionButton = $("session-action");
-  const sessionMessage = $("session-message");
+  const startButton = $("session-start");
+  const verifyButton = $("verify-sensors-button");
+  const beginButton = $("begin-session-button");
+  const retrySaveButton = $("retry-session-save");
+  const newSessionButton = $("session-new-button");
+  const trendsToggle = $("trends-toggle");
   const sessionCountdown = $("session-countdown");
+  const stageIds = [
+    "session-stage-start",
+    "session-stage-check",
+    "session-stage-ready",
+    "session-stage-recording",
+    "session-stage-complete",
+  ];
+  let currentStageId = stageIds[0];
   const sensorChecks = [
     { field: "heart_rate", label: "Heart rate" },
     { field: "spo2", label: "SpO₂" },
@@ -18,11 +30,32 @@
   const errorSound = new Audio("/audio/error.mp3.mpeg");
   const successSound = new Audio("/audio/successful.mp3.mpeg");
   monitorSound.loop = true;
-  let sessionPhase = "check";
+  let sessionPhase = "ready";
   let activeSession = null;
   let countdownTimer = null;
   let completionInFlight = false;
   let sensorAudioAlerted = false;
+
+  const moveToStage = (stageId) => {
+    const stageIndex = stageIds.indexOf(stageId);
+    if (stageIndex < 0) throw new Error(`Unknown monitoring stage: ${stageId}`);
+    currentStageId = stageId;
+    $("session-carousel-track").style.transform = `translateX(-${stageIndex * 20}%)`;
+    stageIds.forEach((id, index) => {
+      const active = index === stageIndex;
+      const slide = $(id);
+      slide.setAttribute("aria-hidden", String(!active));
+      slide.inert = !active;
+    });
+    const activeSlide = $(stageId);
+    window.requestAnimationFrame(() => {
+      $("session-carousel-viewport").style.height = `${activeSlide.scrollHeight}px`;
+    });
+  };
+
+  const setDashboardVisible = (visible) => {
+    $("dashboard-view").hidden = !visible;
+  };
 
   const playSound = (sound) => {
     sound.currentTime = 0;
@@ -58,12 +91,13 @@
     for (const { field, label } of sensorChecks) {
       const result = checks && checks[field];
       const passed = Boolean(result && result.passed);
+      const failed = Boolean(result && !result.passed);
       const item = $(`${field.replace("_", "-")}-check`);
       item.classList.toggle("passed", passed);
-      item.classList.toggle("failed", !passed);
-      $(`${field.replace("_", "-")}-check-icon`).textContent = passed ? "✓" : "×";
-      $(`${field.replace("_", "-")}-check-status`).textContent = passed ? "Passed" : "Failed";
-      item.setAttribute("aria-label", `${label}: ${passed ? "passed" : "failed"}`);
+      item.classList.toggle("failed", failed);
+      $(`${field.replace("_", "-")}-check-icon`).textContent = passed ? "✓" : failed ? "×" : "—";
+      $(`${field.replace("_", "-")}-check-status`).textContent = passed ? "Passed" : failed ? "Failed" : "Waiting";
+      item.setAttribute("aria-label", `${label}: ${passed ? "passed" : failed ? "failed" : "waiting"}`);
     }
   };
 
@@ -89,24 +123,24 @@
 
   const showCompletedSession = (session) => {
     activeSession = session;
-    sessionPhase = "check";
-    sessionCountdown.textContent = "COMPLETE";
-    sessionMessage.textContent = "The 60-second session is saved. Download the report or start another session.";
-    sessionButton.disabled = false;
-    sessionButton.textContent = "Start another session";
+    sessionPhase = "completed";
+    $("session-complete-message").textContent =
+      "The 60-second session is saved. Review the summary or download the report.";
     $("download-session").href = `/api/sessions/${encodeURIComponent(session.session_id)}/report`;
     $("download-session").hidden = false;
-    $("session-checks").hidden = true;
     showSessionSummary(session.summary);
+    retrySaveButton.hidden = true;
+    setDashboardVisible(false);
+    moveToStage("session-stage-complete");
   };
 
   const completeSession = async () => {
     if (!activeSession || completionInFlight) return;
     completionInFlight = true;
     sessionPhase = "completing";
-    sessionButton.disabled = true;
+    retrySaveButton.hidden = true;
     stopMonitorSound();
-    sessionMessage.textContent = "Session complete. Saving readings and preparing the report…";
+    $("session-recording-message").textContent = "Session complete. Saving readings and preparing the report…";
     try {
       const response = await fetch(
         `/api/sessions/${encodeURIComponent(activeSession.session_id)}/complete`,
@@ -115,6 +149,7 @@
       const result = await response.json();
       if (response.status === 409) {
         sessionPhase = "recording";
+        $("session-recording-message").textContent = "Finalizing the one-minute recording…";
         completionInFlight = false;
         window.setTimeout(completeSession, 500);
         return;
@@ -124,9 +159,8 @@
       playSound(successSound);
     } catch (error) {
       sessionPhase = "save-failed";
-      sessionButton.disabled = false;
-      sessionButton.textContent = "Retry saving report";
-      sessionMessage.textContent = error.message || "Could not save this session.";
+      retrySaveButton.hidden = false;
+      $("session-recording-message").textContent = error.message || "Could not save this session.";
       console.error("Could not complete monitoring session:", error);
     } finally {
       completionInFlight = false;
@@ -137,18 +171,19 @@
     activeSession = session;
     sessionPhase = "recording";
     sensorAudioAlerted = false;
-    $("session-checks").hidden = false;
-    $("session-summary").hidden = true;
-    $("download-session").hidden = true;
-    sessionButton.disabled = true;
-    sessionButton.textContent = "Monitoring";
-    sessionMessage.textContent = "Recording live sensor samples for 60 seconds.";
+    retrySaveButton.hidden = true;
+    $("session-recording-message").textContent = "Recording live sensor samples.";
+    setDashboardVisible(true);
+    moveToStage("session-stage-recording");
     if (countdownTimer) window.clearInterval(countdownTimer);
     const updateCountdown = () => {
       const remaining = Math.max(0, Math.ceil((Date.parse(session.ends_at) - Date.now()) / 1000));
       const minutes = String(Math.floor(remaining / 60)).padStart(2, "0");
       const seconds = String(remaining % 60).padStart(2, "0");
       sessionCountdown.textContent = `${minutes}:${seconds}`;
+      const elapsed = Math.max(0, Number(session.duration_seconds || 60) - remaining);
+      $("session-progress-fill").style.width = `${Math.min(100, elapsed / Number(session.duration_seconds || 60) * 100)}%`;
+      document.querySelector(".session-progress").setAttribute("aria-valuenow", String(elapsed));
       if (remaining === 0) {
         window.clearInterval(countdownTimer);
         countdownTimer = null;
@@ -160,8 +195,9 @@
   };
 
   const checkSensors = async () => {
-    sessionButton.disabled = true;
-    sessionMessage.textContent = "Checking for fresh readings from all three sensors…";
+    verifyButton.disabled = true;
+    $("session-checks").hidden = false;
+    $("verify-message").textContent = "Checking for fresh readings from all three sensors…";
     try {
       const response = await fetch("/api/sessions/check", {
         method: "POST",
@@ -171,30 +207,29 @@
       const result = await response.json();
       renderSensorChecks(result.checks);
       if (!response.ok || !result.passed) {
-        sessionPhase = "check";
-        sessionButton.textContent = "Retry sensor check";
-        sessionMessage.textContent = result.error || "One or more sensors are not ready. Check the failed items.";
+        sessionPhase = "verify";
+        $("verify-message").textContent =
+          result.error || "One or more sensors are not ready. Check the failed items and retry.";
         playSound(errorSound);
         return;
       }
       sessionPhase = "start";
-      sessionButton.textContent = "Start 1-minute session";
-      sessionMessage.textContent = "All sensors passed. Start the 60-second recording when ready.";
+      moveToStage("session-stage-ready");
     } catch (error) {
-      sessionPhase = "check";
-      sessionButton.textContent = "Retry sensor check";
-      sessionMessage.textContent = "Could not check the sensors. Confirm the monitoring server is available.";
+      sessionPhase = "verify";
+      $("verify-message").textContent =
+        "Could not check the sensors. Confirm the monitoring server is available, then retry.";
       playSound(errorSound);
       console.error("Could not check monitoring sensors:", error);
     } finally {
-      sessionButton.disabled = false;
+      verifyButton.disabled = false;
     }
   };
 
   const beginSession = async () => {
-    sessionButton.disabled = true;
+    beginButton.disabled = true;
     startMonitorSound();
-    sessionMessage.textContent = "Starting the one-minute session…";
+    $("session-recording-message").textContent = "Starting the one-minute session…";
     try {
       const response = await fetch("/api/sessions", {
         method: "POST",
@@ -204,25 +239,33 @@
       const result = await response.json();
       if (!response.ok) {
         stopMonitorSound();
+        sessionPhase = "verify";
         if (result.checks) renderSensorChecks(result.checks);
-        sessionPhase = "check";
-        sessionButton.textContent = "Retry sensor check";
-        sessionMessage.textContent = result.error || `Could not start session (${response.status}).`;
+        $("verify-message").textContent = result.error || `Could not start session (${response.status}).`;
+        moveToStage("session-stage-check");
         playSound(errorSound);
         return;
       }
-      renderSensorChecks({ heart_rate: { passed: true }, spo2: { passed: true }, temperature: { passed: true } });
       startCountdown(result.session);
     } catch (error) {
       stopMonitorSound();
-      sessionPhase = "check";
-      sessionButton.textContent = "Retry sensor check";
-      sessionMessage.textContent = "Could not start the session. Check the server connection.";
+      sessionPhase = "verify";
+      $("verify-message").textContent = "Could not start the session. Check the server connection.";
+      moveToStage("session-stage-check");
       playSound(errorSound);
       console.error("Could not start monitoring session:", error);
     } finally {
-      sessionButton.disabled = sessionPhase === "recording" || sessionPhase === "completing";
+      beginButton.disabled = false;
     }
+  };
+
+  const showStartStage = () => {
+    sessionPhase = "ready";
+    activeSession = null;
+    retrySaveButton.hidden = true;
+    $("session-checks").hidden = true;
+    setDashboardVisible(false);
+    moveToStage("session-stage-start");
   };
 
   const loadLatestSession = async () => {
@@ -235,13 +278,14 @@
       const result = await response.json();
       if (!result.session) return;
       if (result.session.status === "completed") {
-        showCompletedSession(result.session);
+        $("download-last-session").href =
+          `/api/sessions/${encodeURIComponent(result.session.session_id)}/report`;
+        $("download-last-session").hidden = false;
       } else {
         renderSensorChecks(result.session.sensor_checks);
         startCountdown(result.session);
       }
     } catch (error) {
-      sessionMessage.textContent = "Session history could not be loaded. New sessions are still available.";
       console.error("Could not load monitoring session history:", error);
     }
   };
@@ -409,19 +453,28 @@
     }
   };
 
-  sessionButton.addEventListener("click", () => {
-    if (sessionPhase === "recording" || sessionPhase === "completing") return;
-    if (sessionPhase === "start") {
-      beginSession();
-    } else if (sessionPhase === "save-failed") {
-      completeSession();
-    } else {
-      checkSensors();
-    }
+  startButton.addEventListener("click", () => {
+    sessionPhase = "verify";
+    $("session-checks").hidden = true;
+    renderSensorChecks(null);
+    $("session-checks").hidden = true;
+    $("verify-message").textContent = "Run a quick check before starting the session.";
+    moveToStage("session-stage-check");
+  });
+  verifyButton.addEventListener("click", checkSensors);
+  beginButton.addEventListener("click", beginSession);
+  retrySaveButton.addEventListener("click", completeSession);
+  newSessionButton.addEventListener("click", showStartStage);
+  trendsToggle.addEventListener("click", () => {
+    const expanded = $("dashboard-view").classList.toggle("show-trends");
+    trendsToggle.setAttribute("aria-expanded", String(expanded));
+    trendsToggle.textContent = expanded ? "Hide trends" : "View trends";
   });
 
   updateClock();
+  moveToStage(currentStageId);
   loadLatestSession();
   refresh();
+  window.addEventListener("resize", () => moveToStage(currentStageId));
   window.setInterval(updateClock, 1000);
 })();

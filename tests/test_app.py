@@ -77,7 +77,6 @@ class PatientMonitoringTests(unittest.TestCase):
             "phone": "+1 555 010 2048",
             "email": "",
             "unit": "Cardiology",
-            "device_id": "ESP32-001",
         }
         form.update(overrides)
         return self.client.post("/onboarding", data=form)
@@ -94,6 +93,7 @@ class PatientMonitoringTests(unittest.TestCase):
         self.assertEqual(patient["blood_group"], "O+")
         self.assertEqual(patient["phone"], "+1 555 010 2048")
         self.assertEqual(patient["email"], "")
+        self.assertNotIn("device_id", patient)
 
         page = self.client.get(response.headers["Location"])
         self.assertEqual(page.status_code, 200)
@@ -104,6 +104,20 @@ class PatientMonitoringTests(unittest.TestCase):
         self.assertIn(b'id="device-alert"', page.data)
         self.assertIn(b"Monitoring device is not connected", page.data)
         self.assertNotIn(b"DEMO PREVIEW", page.data)
+
+        onboarding_page = self.client.get("/onboarding")
+        self.assertEqual(onboarding_page.status_code, 200)
+        self.assertIn(b"Patient details", onboarding_page.data)
+        self.assertNotIn(b"DEVICE CONNECTION", onboarding_page.data)
+        self.assertNotIn(b"Device ID", onboarding_page.data)
+        self.assertNotIn(b'name="device_id"', onboarding_page.data)
+        self.assertNotIn(b"Everything in", onboarding_page.data)
+        self.assertNotIn(b"onboarding-aside", onboarding_page.data)
+        for page_content in (page.data, onboarding_page.data):
+            self.assertNotIn(b"Care, connected.", page_content)
+            self.assertNotIn(b"Care team", page_content)
+            self.assertNotIn(b"Secure workspace", page_content)
+            self.assertNotIn(b"class=\"topbar-avatar\"", page_content)
 
     def test_home_opens_search_and_unregistered_id_shows_error(self):
         home = self.client.get("/")
@@ -184,7 +198,11 @@ class PatientMonitoringTests(unittest.TestCase):
         registered = self.register_patient()
         patient_id = parse_qs(urlparse(registered.headers["Location"]).query)["patient_id"][0]
         dashboard = self.client.get("/monitoring", query_string={"patient_id": patient_id})
-        self.assertIn(b"One-minute monitoring session", dashboard.data)
+        self.assertIn(b'id="session-stage-start"', dashboard.data)
+        self.assertIn(b'id="verify-sensors-button"', dashboard.data)
+        self.assertIn(b'id="session-stage-recording"', dashboard.data)
+        self.assertIn(b'id="trends-toggle"', dashboard.data)
+        self.assertIn(b'id="dashboard-view"', dashboard.data)
 
         response = self.client.post(
             "/nodemcu",
