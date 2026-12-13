@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Patient onboarding{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>Patient onboarding</strong></div>
+  <div class="topbar-right"><span class="privacy-chip"><i></i> Secure workspace</span><span class="topbar-avatar">CT</span></div>
+</header>
+<section class="page-wrap onboarding-page">
+  <div class="page-heading">
+    <div><div class="eyebrow"><span class="eyebrow-line"></span> PATIENT INTAKE</div>
+      <h1>A better picture<br>starts <span>with the basics.</span></h1>
+      <p class="heading-copy">Add a patient to set up their monitoring workspace. You can connect a device now or later.</p>
+    </div>
+    <div class="step-indicator"><span class="step-number">01</span><span class="step-line"></span><span class="step-muted">02&nbsp; Monitoring</span></div>
+  </div>
+
+  <div class="onboarding-grid">
+    <form class="patient-form card" method="post" action="{{ url_for('onboarding') }}">
+      <div class="form-header"><div class="form-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6m-3-3h6"/></svg></div>
+        <div><h2>Patient details</h2><p>Fields marked <span class="required-star">*</span> are required.</p></div>
+      </div>
+      {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+      <div class="form-grid">
+        <label class="field field-wide">Full name <span class="required-star">*</span>
+          <input class="patient-name-input" name="name" autocomplete="name" maxlength="100" placeholder="e.g. Alex Morgan" value="{{ patient.get('name', '')|upper }}" required>
+        </label>
+        <label class="field">Age <span class="required-star">*</span>
+          <div class="input-suffix"><input name="age" type="number" min="1" max="125" placeholder="e.g. 42" value="{{ patient.get('age', '') }}" required><span>years</span></div>
+        </label>
+        <label class="field">Blood group <span class="required-star">*</span>
+          <select name="blood_group" required>
+            <option value="" disabled {% if not patient.get('blood_group') %}selected{% endif %}>Select blood group</option>
+            {% for group in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+            <option value="{{ group }}" {% if patient.get('blood_group') == group %}selected{% endif %}>{{ group }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">Phone number <span class="required-star">*</span>
+          <input name="phone" type="tel" autocomplete="tel" maxlength="24" placeholder="e.g. +1 555 010 2048" value="{{ patient.get('phone', '') }}" required>
+        </label>
+        <label class="field">Email address <span class="optional">(optional)</span>
+          <input name="email" type="email" autocomplete="email" maxlength="254" placeholder="e.g. alex@example.com" value="{{ patient.get('email', '') }}">
+        </label>
+        <label class="field field-wide">Ward or care unit <span class="optional">(optional)</span>
+          <input name="unit" maxlength="100" placeholder="e.g. Cardiology · Room 204" value="{{ patient.get('unit', '') }}">
+        </label>
+        <div class="form-divider field-wide"><span>DEVICE CONNECTION</span><i></i><small>OPTIONAL</small></div>
+        <label class="field field-wide">Device ID
+          <div class="input-with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 7h6m-6 4h6m-6 4h3"/></svg><input name="device_id" maxlength="80" placeholder="e.g. ESP32-001" value="{{ patient.get('device_id', '') }}"></div>
+          <small class="field-hint">Link a NodeMCU device to identify its incoming readings.</small>
+        </label>
+      </div>
+      <div class="form-actions"><span class="form-footnote"><span class="lock-icon">⌑</span> A patient ID will be created after registration.</span><button class="button button-primary" type="submit">Register patient <span>→</span></button></div>
+    </form>
+
+    <aside class="onboarding-aside">
+      <div class="aside-card">
+        <div class="aside-kicker"><span class="pulse-mini"></span> YOUR WORKSPACE</div>
+        <h3>Everything in<br>one clear view.</h3>
+        <p>Once you add a patient, their live readings and connection status will be ready here.</p>
+        <div class="aside-preview">
+          <div class="preview-top"><span><i></i> MONITOR PREVIEW</span><span>···</span></div>
+          <div class="preview-wave preview-waiting">Live readings appear when a device connects.</div>
+          <div class="preview-metrics"><span><i class="metric-dot teal"></i>Heart rate <b>-- <small>bpm</small></b></span><span><i class="metric-dot blue"></i>SpO₂ <b>-- <small>%</small></b></span></div>
+        </div>
+        <div class="aside-benefit"><span>✓</span><p><strong>Made for real-time care</strong><br>Charts update as device data arrives.</p></div>
+      </div>
+      <div class="aside-caption"><span>✳</span> A calm, connected approach to patient care.</div>
+    </aside>
+  </div>
+  <footer class="page-footer"><span>Pulsepoint</span><span>Designed for your care team <i>·</i> Preview release</span></footer>
+</section>
+{% endblock %}

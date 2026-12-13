@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Live monitoring{% endblock %}
+{% block head %}{% if patient %}<meta name="patient-id" content="{{ patient.patient_id }}">{% endif %}{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>Live monitoring</strong></div>
+  <div class="topbar-right"><span class="privacy-chip"><i></i> Secure workspace</span><button class="icon-button" type="button" aria-label="Notifications">♧<span class="notification-dot"></span></button><span class="topbar-avatar">CT</span></div>
+</header>
+<section class="page-wrap monitoring-page{% if patient %} has-patient{% endif %}">
+  <div class="monitor-heading">
+    <div><div class="eyebrow"><span class="eyebrow-line"></span> PATIENT MONITORING</div><h1>Find a patient. <span>Follow their signals.</span></h1><p class="heading-copy">Search by patient ID to open their live monitoring workspace.</p></div>
+    <a class="button button-secondary" href="{{ url_for('onboarding') }}"><span>＋</span> Add patient</a>
+  </div>
+  <form class="patient-search card" method="get" action="{{ url_for('monitoring') }}">
+    <label for="patient-id-search">Search registered patients</label>
+    <div class="patient-search-row">
+      <div class="patient-search-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="patient-id-search" name="patient_id" placeholder="Enter patient ID (e.g. PT-A1B2C3D4)" value="{{ patient_id }}" required></div>
+      <button class="button button-primary" type="submit">Search patient <span>→</span></button>
+    </div>
+    <p>New to Pulsepoint? <a href="{{ url_for('onboarding') }}">Register a patient</a> to create their patient ID.</p>
+    {% if error %}<div class="form-error search-error" role="alert">{{ error }}</div>{% endif %}
+    {% if registered %}<div class="registration-success" role="status">Patient registered successfully. Their patient ID is <strong>{{ patient.patient_id }}</strong>.</div>{% endif %}
+  </form>
+
+  {% if patient %}
+  <section class="patient-banner card">
+    <div class="patient-identity"><div class="patient-avatar">{{ patient.name[:1]|upper }}</div><div><div class="patient-name-row"><h2 class="patient-name-display">{{ patient.name }}</h2><span class="monitoring-tag"><i></i> MONITORING</span></div>
+      <p><span>ID {{ patient.patient_id }}</span><i></i><span>{{ patient.age }} years</span><i></i><span>{{ patient.blood_group }}</span>{% if patient.unit %}<i></i><span>{{ patient.unit }}</span>{% endif %}</p>
+    </div></div>
+    <div class="device-status"><span class="device-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 7h6m-6 4h6m-6 4h3"/></svg></span>
+      <div><small>MONITORING DEVICE</small><strong id="device-label">{{ patient.device_id or "ESP8266 NodeMCU" }}</strong></div>
+      <span class="connection-pill" id="connection-pill"><i></i><span id="connection-label">Not connected</span></span>
+    </div>
+    <div class="banner-time"><small>LOCAL TIME</small><strong id="live-clock">--:--:--</strong><span id="live-date">--</span></div>
+  </section>
+
+  <div class="section-title"><div><h2>Vital signs</h2><span class="section-subtitle">Live readings from the monitoring device</span></div>
+    <div class="live-indicator" id="data-mode"><span></span> DEVICE NOT CONNECTED</div>
+  </div>
+  <div class="device-alert is-offline" id="device-alert" role="status">Monitoring device is not connected. Check its Wi-Fi and server connection.</div>
+  <section class="metric-grid" aria-label="Patient vital sign cards">
+    <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon heart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.7c0 5.4-8.8 10.2-8.8 10.2S3.2 4.1 3.2 8.7A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.8 2.2Z"/></svg></span><span class="metric-range">BPM</span></div><div class="metric-name">Heart rate</div><div class="metric-value"><strong id="heart-rate-value">--</strong><span>bpm</span></div><div class="metric-foot"><span class="status-text" id="heart-rate-status">No live reading</span><span class="metric-foot-label">From MAX30102</span></div></article>
+    <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon oxygen-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-4.6-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.4-8 11-8 11Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg></span><span class="metric-range">SPO₂</span></div><div class="metric-name">Blood oxygen</div><div class="metric-value"><strong id="spo2-value">--</strong><span>%</span></div><div class="metric-foot"><span class="status-text" id="spo2-status">No live reading</span><span class="metric-foot-label">From MAX30102</span></div></article>
+    <article class="metric-card card"><div class="metric-card-top"><span class="metric-icon temp-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 12v6"/></svg></span><span class="metric-range">BODY TEMP</span></div><div class="metric-name">Temperature</div><div class="metric-value"><strong id="temperature-value">--</strong><span>°C</span></div><div class="metric-foot"><span class="status-text" id="temperature-status">No live reading</span><span class="metric-foot-label">Converted from °F</span></div></article>
+  </section>
+
+  <section class="session-panel card" aria-labelledby="session-title">
+    <div class="session-panel-header">
+      <div><h2 id="session-title">One-minute monitoring session</h2><p id="session-message">Check the sensors before recording a session.</p></div>
+      <div class="session-panel-actions"><span id="session-countdown" aria-live="polite">READY</span><button class="button button-primary" id="session-action" type="button">Start monitoring</button><a class="button button-secondary" id="download-session" href="#" hidden>Download report</a></div>
+    </div>
+    <div class="session-checks" id="session-checks" aria-live="polite" hidden>
+      <div class="session-check" id="heart-rate-check"><span class="session-check-icon" id="heart-rate-check-icon">—</span><span>Heart rate</span><strong id="heart-rate-check-status">Pending</strong></div>
+      <div class="session-check" id="spo2-check"><span class="session-check-icon" id="spo2-check-icon">—</span><span>SpO₂</span><strong id="spo2-check-status">Pending</strong></div>
+      <div class="session-check" id="temperature-check"><span class="session-check-icon" id="temperature-check-icon">—</span><span>Temperature</span><strong id="temperature-check-status">Pending</strong></div>
+    </div>
+    <div class="session-summary" id="session-summary" aria-live="polite" hidden>
+      <div class="session-summary-group"><strong>Heart rate</strong><span id="session-heart-rate-summary">--</span><small id="session-heart-rate-thresholds">--</small></div>
+      <div class="session-summary-group"><strong>SpO₂</strong><span id="session-spo2-summary">--</span><small id="session-spo2-thresholds">--</small></div>
+      <div class="session-summary-group"><strong>Temperature</strong><span id="session-temperature-summary">--</span><small id="session-temperature-thresholds">--</small></div>
+    </div>
+  </section>
+
+  <div class="charts-grid">
+    <section class="chart-card trend-card card"><div class="chart-header"><div><div class="chart-title-row"><span class="chart-pulse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 4 8-9"/><path d="M15 6h6v6"/></svg></span><h2>Heart rate trend</h2></div><p>Live readings from the device</p></div><span class="trend-period">LIVE</span></div>
+      <div class="trend-chart-body"><div class="trend-y-axis"><span id="heart-rate-max">--</span><span id="heart-rate-min">--</span></div><div class="trend-chart-wrap"><svg viewBox="0 0 400 125" preserveAspectRatio="none" role="img" aria-label="Live heart rate trend"><path class="trend-path" id="heart-rate-path"></path><circle class="trend-point" id="heart-rate-point" r="3" visibility="hidden"/></svg></div></div>
+      <div class="trend-axis"><span>Earlier</span><span>Recent</span><span>Now</span></div><div class="trend-footer"><span>Heart rate</span><span id="heart-rate-chart-status">Waiting for readings</span></div>
+    </section>
+    <section class="chart-card trend-card card"><div class="chart-header"><div><div class="chart-title-row"><span class="chart-pulse trend-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-4.6-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.4-8 11-8 11Z"/><path d="M4 12h4l2-3 3 6 2-3h5"/></svg></span><h2>SpO₂ trend</h2></div><p>Live readings from the device</p></div><span class="trend-period">LIVE</span></div>
+      <div class="trend-chart-body"><div class="trend-y-axis"><span id="spo2-max">--</span><span id="spo2-min">--</span></div><div class="trend-chart-wrap"><svg viewBox="0 0 400 125" preserveAspectRatio="none" role="img" aria-label="Live blood oxygen trend"><path class="trend-path oxygen-trend-path" id="spo2-path"></path><circle class="trend-point oxygen-trend-point" id="spo2-point" r="3" visibility="hidden"/></svg></div></div>
+      <div class="trend-axis"><span>Earlier</span><span>Recent</span><span>Now</span></div><div class="trend-footer"><span>Blood oxygen</span><span id="spo2-chart-status">Waiting for readings</span></div>
+    </section>
+    <section class="chart-card trend-card temperature-chart-card card"><div class="chart-header"><div><div class="chart-title-row"><span class="chart-pulse temp-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 12v6"/></svg></span><h2>Temperature trend</h2></div><p>Live readings from the device</p></div><span class="trend-period">LIVE</span></div>
+      <div class="trend-chart-body"><div class="trend-y-axis"><span id="temperature-max">--</span><span id="temperature-min">--</span></div><div class="trend-chart-wrap"><svg viewBox="0 0 400 125" preserveAspectRatio="none" role="img" aria-label="Live body temperature trend"><path class="trend-path temperature-trend-path" id="temperature-path"></path><circle class="trend-point temperature-trend-point" id="temperature-point" r="3" visibility="hidden"/></svg></div></div>
+      <div class="trend-axis"><span>Earlier</span><span>Recent</span><span>Now</span></div><div class="trend-footer"><span>Temperature</span><span id="temperature-chart-status">Waiting for readings</span></div>
+    </section>
+  </div>
+  <div class="dashboard-disclaimer"><span>ⓘ</span> Readings are for monitoring display only. Always follow your care team's clinical guidance.</div>
+  {% elif not error %}
+  <section class="patient-empty-state card">
+    <div class="empty-state-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></div>
+    <h2>Start with a patient ID</h2>
+    <p>Search for a registered patient above to view their vital signs and monitoring charts.</p>
+  </section>
+  {% endif %}
+  <footer class="page-footer"><span>Pulsepoint</span><span>Patient monitoring <i>·</i> Preview release</span></footer>
+</section>
+{% endblock %}
+{% block scripts %}{% if patient %}<script src="{{ url_for('static', filename='js/monitoring.js') }}" defer></script>{% endif %}{% endblock %}

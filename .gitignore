@@ -1,0 +1,4 @@
+.env
+vtps/
+__pycache__/
+*.py[cod]

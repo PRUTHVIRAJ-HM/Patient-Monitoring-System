@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>{% block title %}Pulsepoint{% endblock %} · Patient monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('home') }}" aria-label="Pulsepoint home">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 17h6l3.2-8 5.2 15 3.2-9H28"/></svg></span>
+        <span>pulse<span class="brand-light">point</span><small>CARE MONITORING</small></span>
+      </a>
+      <div class="side-section-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link {% if request.endpoint == 'monitoring' %}active{% endif %}" href="{{ url_for('monitoring') }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="11" width="7" height="10" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg>
+          <span>Live monitoring</span><span class="nav-live-dot"></span>
+        </a>
+        <a class="nav-link {% if request.endpoint == 'onboarding' %}active{% endif %}" href="{{ url_for('onboarding') }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6m-3-3h6"/></svg>
+          <span>Patient onboarding</span>
+        </a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note">
+        <div class="note-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7v5.5c0 4.3 3.6 7.6 8.5 9.5 4.9-1.9 8.5-5.2 8.5-9.5V7L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <strong>Care, connected.</strong>
+        <p>Keep a closer eye on the moments that matter.</p>
+        <span class="secure-label"><i></i> PRIVATE WORKSPACE</span>
+      </div>
+      <div class="sidebar-footer"><span class="avatar">PP</span><span><strong>Care team</strong><small>Clinical workspace</small></span><span class="footer-menu">···</span></div>
+    </aside>
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
