@@ -232,6 +232,13 @@ class PatientMonitoringTests(unittest.TestCase):
         self.assertFalse(checks["spo2"]["passed"])
         self.assertTrue(checks["temperature"]["passed"])
 
+    def test_monitoring_audio_assets_are_available(self):
+        for filename in ("beep-beep.mp3.mpeg", "error.mp3.mpeg", "successful.mp3.mpeg"):
+            with self.subTest(filename=filename):
+                response = self.client.get(f"/audio/{filename}")
+                self.assertEqual(response.status_code, 200)
+                response.close()
+
     def test_completed_session_stores_sample_metrics_and_produces_pdf(self):
         registered = self.register_patient()
         patient_id = parse_qs(urlparse(registered.headers["Location"]).query)["patient_id"][0]

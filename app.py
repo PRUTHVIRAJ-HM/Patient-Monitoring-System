@@ -675,12 +675,12 @@ def download_session_report(session_id: str):
         Spacer(1, 16),
     ]
     patient_rows = [
-        ["Patient", escape(str(patient["name"]))],
-        ["Patient ID", escape(str(patient["patient_id"]))],
+        ["Patient", patient["name"]],
+        ["Patient ID", patient["patient_id"]],
         ["Age", f"{patient['age']} years"],
-        ["Blood group", escape(str(patient.get("blood_group") or "Not recorded"))],
-        ["Session started (UTC)", escape(session["started_at"])],
-        ["Session completed (UTC)", escape(session["completed_at"])],
+        ["Blood group", patient.get("blood_group") or "Not recorded"],
+        ["Session started (UTC)", session["started_at"]],
+        ["Session completed (UTC)", session["completed_at"]],
         ["Duration", f"{session['duration_seconds']} seconds"],
     ]
     patient_table = Table(
@@ -721,9 +721,9 @@ def download_session_report(session_id: str):
         [
             "Heart rate",
             (
-                f"Lowest {display(heart['minimum'], ' bpm')} · "
-                f"Highest {display(heart['maximum'], ' bpm')} · "
-                f"Average {display(heart['average'], ' bpm')}"
+                f"Low {display(heart['minimum'], ' bpm')} · "
+                f"High {display(heart['maximum'], ' bpm')}\n"
+                f"Avg {display(heart['average'], ' bpm')}"
             ),
         ],
         ["Heart-rate samples below 60 bpm", str(heart["below_60_count"])],
@@ -746,7 +746,10 @@ def download_session_report(session_id: str):
     results_table = Table(
         [
             [
-                Paragraph(escape(str(cell)), header_style if row_index == 0 else cell_style)
+                Paragraph(
+                    escape(str(cell)).replace("\n", "<br/>"),
+                    header_style if row_index == 0 else cell_style,
+                )
                 for cell in row
             ]
             for row_index, row in enumerate(metric_rows)
@@ -764,10 +767,10 @@ def download_session_report(session_id: str):
                 ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#dce4e8")),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafb")]),
-                ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                ("TOPPADDING", (0, 0), (-1, -1), 7),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 9),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
             ]
         )
     )
