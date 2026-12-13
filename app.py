@@ -726,11 +726,6 @@ def download_session_report(session_id: str):
     )
     story = [
         Paragraph("Patient monitoring session report", styles["Title"]),
-        Spacer(1, 8),
-        Paragraph(
-            "Descriptive recording of device readings; not a diagnosis or prescription.",
-            styles["BodyText"],
-        ),
         Spacer(1, 16),
     ]
     patient_rows = [
